@@ -58,6 +58,12 @@ assert.ok(await spin.evaluate(async()=>{
   const h=await mount(el,undefined,{intro:'rain',introDuration:300,autoplayIntro:false}),pre=el.querySelector('pre'),hidden=getComputedStyle(pre).visibility==='hidden';
   await new Promise(r=>setTimeout(r,200));const waited=getComputedStyle(pre).visibility==='hidden';await h.playIntro();const shown=getComputedStyle(pre).visibility==='visible'&&pre.textContent.trim().length>0;h.destroy();el.remove();return hidden&&waited&&shown;
 }),'autoplayIntro:false keeps the art hidden until playIntro resolves');
+assert.ok(await spin.evaluate(async()=>{
+  const {mount}=await import('/src/web.js'),el=document.body.appendChild(document.createElement('div'));el.style.cssText='width:300px;height:300px';
+  const fresh=await mount(el,undefined,{}),zero=fresh.phase();fresh.destroy();
+  const h=await mount(el,undefined,{phase:40}),start=h.phase();await new Promise(r=>setTimeout(r,300));const later=h.phase();h.destroy();el.remove();
+  return zero<0.1&&start>=40&&start<40.1&&later>start;
+}),'phase starts the animation there and phase() reports where it is');
 const grid=await open('/examples/rotations.html',{width:1100,height:640});assert.equal(await grid.locator('pre').count(),rotations.length);console.log('Examples: spin.html and rotations.html animate');
 
 await shoot('/docs/',{width:1440,height:1000},2550,['screenshots/demo.png',...publish?['docs/demo.png']:[]]);

@@ -72,7 +72,7 @@ export async function mount(element,source,options={}) {
   const mask=typeof source==='string'?await loadImage(source):source??textMask();let render=createRenderer(mask);
   const pre=document.createElement('pre'),cw=cellWidth();pre.style.cssText=`margin:0;overflow:visible;flex-shrink:0;white-space:pre;font-family:monospace;font-weight:600;line-height:${2*cw};letter-spacing:0;user-select:text`;
   element.setAttribute('aria-label',options.label??'Animated ASCII art');pre.setAttribute('aria-hidden','true');element.append(pre);
-  let o={width:60,fps:30,introDuration:2000,...options},visible=true,id,last=-Infinity,destroyed=false,phase=0,before=performance.now(),intro=null,pending=!!o.intro&&o.autoplayIntro===false;
+  let o={width:60,fps:30,introDuration:2000,...options},visible=true,id,last=-Infinity,destroyed=false,phase=o.phase??0,before=performance.now(),intro=null,pending=!!o.intro&&o.autoplayIntro===false;
   const motion=matchMedia('(prefers-reduced-motion: reduce)');
   function draw(now=performance.now()){
     // The animation keeps running during an intro and speeds up as the characters arrive, so both read as one motion.
@@ -98,7 +98,7 @@ export async function mount(element,source,options={}) {
   const observer=new IntersectionObserver(entries=>{visible=entries[0].isIntersecting;});observer.observe(element);
   const refresh=()=>{last=-Infinity;before=performance.now();draw();};motion.addEventListener('change',refresh);document.addEventListener('visibilitychange',refresh);
   draw();id=requestAnimationFrame(tick);
-  const handle={update(next){o={...o,...next};draw();},setMask(next){render=createRenderer(next);draw();},
+  const handle={update(next){o={...o,...next};draw();},setMask(next){render=createRenderer(next);draw();},phase(){return phase;},
     playIntro(name=o.intro){
       if(!intros.includes(name))return Promise.reject(new Error('Unknown intro: '+name));
       intro?.done();pending=false;
