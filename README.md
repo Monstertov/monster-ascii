@@ -29,7 +29,7 @@ animation.destroy();
 
 Without a bundler, import `./src/web.js` directly. Serve files over HTTP. `mount(element, source, options)` takes a mask, an image URL, or nothing, which draws the letter M. `textMask(text, { width, font, weight })` rasterizes text from a font through a canvas into a mask `width` pixels wide (default 160, weight 500, `system-ui` sans). Image URLs are sampled at 128 columns by default with `loadImage(url, size)`; cross-origin image servers must allow canvas access.
 
-`mount` creates a crisp, selectable `pre`, draws rows twice as tall as columns so shapes keep their proportions, fits the container with ResizeObserver, pauses rendering off-screen and in hidden tabs, and shows the time-zero frame for reduced motion. Changing `speed` with `update` does not make the animation jump. The container gets an accessible label. `fontSize` is a number in pixels, `'fit'` to fill the container in both directions, or omitted to fit the container width with a 12 px cap. It returns `update(options)`, `setMask(mask)`, `phase()`, `playIntro(name)` and `destroy()`.
+`mount` creates a crisp, selectable `pre`, draws rows twice as tall as columns so shapes keep their proportions, fits the container with ResizeObserver, pauses rendering off-screen and in hidden tabs, and shows the time-zero frame for reduced motion (unless `ignoreReducedMotion` is set). Changing `speed` with `update` does not make the animation jump. The container gets an accessible label. `fontSize` is a number in pixels, `'fit'` to fill the container in both directions, or omitted to fit the container width with a 12 px cap. It returns `update(options)`, `setMask(mask)`, `phase()`, `playIntro(name)` and `destroy()`.
 
 `phase()` is how far the animation has run, in seconds at speed 1. Pass it back as the `phase` option to continue from there instead of starting over, for example when the same art appears again on the next page:
 
@@ -159,6 +159,7 @@ A mask has `width`, `height`, and `data` coverage/luminance values from zero to 
 | introFrom | box | Browser only: `viewport` plays any intro over the whole browser window |
 | autoplayIntro | true | Browser only: false keeps the art hidden until `playIntro()` |
 | phase | 0 | Browser only: where the animation starts, in seconds at speed 1. `phase()` returns the current value |
+| ignoreReducedMotion | false | Browser only: keep animating and play intros when the system asks for reduced motion. Read at mount |
 
 Effects: `spin3d` rotates a lit solid; `wave` undulates the image; `glitch` scrambles and resolves every four seconds; `scan` sweeps a shimmer line; `breathe` varies size and brightness; `static` holds the image. All accept width, ramp, speed, invert and renderer colors. Per-character color uses brightness to select a gradient stop or grayscale value.
 
