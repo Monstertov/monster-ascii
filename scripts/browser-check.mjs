@@ -64,6 +64,14 @@ assert.ok(await spin.evaluate(async()=>{
   const h=await mount(el,undefined,{phase:40}),start=h.phase();await new Promise(r=>setTimeout(r,300));const later=h.phase();h.destroy();el.remove();
   return zero<0.1&&start>=40&&start<40.1&&later>start;
 }),'phase starts the animation there and phase() reports where it is');
+await spin.emulateMedia({reducedMotion:'reduce'});
+assert.ok(await spin.evaluate(async()=>{
+  const {mount}=await import('/src/web.js'),el=document.body.appendChild(document.createElement('div'));el.style.cssText='width:300px;height:300px';
+  const still=await mount(el,undefined,{}),a=still.phase();await new Promise(r=>setTimeout(r,300));const frozen=still.phase()===a;still.destroy();
+  const h=await mount(el,undefined,{ignoreReducedMotion:true}),start=h.phase();await new Promise(r=>setTimeout(r,300));const moved=h.phase()>start;h.destroy();el.remove();
+  return frozen&&moved;
+}),'ignoreReducedMotion keeps the art moving under reduced motion');
+await spin.emulateMedia({reducedMotion:'no-preference'});
 const grid=await open('/examples/rotations.html',{width:1100,height:640});assert.equal(await grid.locator('pre').count(),rotations.length);console.log('Examples: spin.html and rotations.html animate');
 
 await shoot('/docs/',{width:1440,height:1000},2550,['screenshots/demo.png',...publish?['docs/demo.png']:[]]);

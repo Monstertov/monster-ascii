@@ -73,7 +73,8 @@ export async function mount(element,source,options={}) {
   const pre=document.createElement('pre'),cw=cellWidth();pre.style.cssText=`margin:0;overflow:visible;flex-shrink:0;white-space:pre;font-family:monospace;font-weight:600;line-height:${2*cw};letter-spacing:0;user-select:text`;
   element.setAttribute('aria-label',options.label??'Animated ASCII art');pre.setAttribute('aria-hidden','true');element.append(pre);
   let o={width:60,fps:30,introDuration:2000,...options},visible=true,id,last=-Infinity,destroyed=false,phase=o.phase??0,before=performance.now(),intro=null,pending=!!o.intro&&o.autoplayIntro===false;
-  const motion=matchMedia('(prefers-reduced-motion: reduce)');
+  // ignoreReducedMotion keeps the art moving when the system asks for reduced motion
+  const motion=o.ignoreReducedMotion?{matches:false,addEventListener(){},removeEventListener(){}}:matchMedia('(prefers-reduced-motion: reduce)');
   function draw(now=performance.now()){
     // The animation keeps running during an intro and speeds up as the characters arrive, so both read as one motion.
     const p=intro?(now-intro.start)/o.introDuration:1;
