@@ -7,6 +7,21 @@ test('mapping respects alpha and luminance',()=>{assert.deepEqual(Array.from(ima
 test('extrusion includes front back and side walls',()=>{const p=createModel(mask);for(const n of [0,1,2])assert.ok(p.some(v=>v[n+3]!==0));});
 for(const effect of effects)test(effect+' dimensions and animation',()=>{const r=createRenderer(mask,{width:80,height:40,effect}),a=r(0),b=r(2);assert.equal(a.text.split('\n').length,40);assert.ok(a.text.split('\n').every(l=>l.length===80));assert.ok(a.chars.some(c=>c!==' '));if(effect==='static')assert.equal(a.text,b.text);else assert.notEqual(a.text,b.text);});
 test('colors interpolate',()=>{assert.deepEqual(colorAt(['#000000','#ffffff'],.5),[128,128,128]);});
+test('spin3d scales the art to fit a short wide grid instead of clipping at the edges',()=>{
+  // on a grid much shorter than it is wide the art would spill off the top and bottom and be sliced
+  // against the edge rows. the grid fit shrinks and recenters the art so the whole silhouette is kept
+  // inside the grid, which leaves the top and bottom rows clear.
+  const m=mMask(96);
+  for(const rotation of ['spinY','spinX','wobble']){
+    const render=createRenderer(m,{width:100,height:24,tilt:.3,rotation});
+    for(const t of [0,.5,1.3,2.4,3.7,5.1]){
+      const lines=render(t).text.split('\n');
+      assert.ok(lines.some(l=>l.trim()!==''),rotation+' should still draw the art at t='+t);
+      assert.equal(lines[0].trim(),'',rotation+' should keep the top row clear at t='+t);
+      assert.equal(lines[lines.length-1].trim(),'',rotation+' should keep the bottom row clear at t='+t);
+    }
+  }
+});
 function chunk(tag,data){const b=Buffer.concat([Buffer.from(tag),data]);let crc=0xffffffff;for(const v of b){crc^=v;for(let j=0;j<8;j++)crc=(crc>>>1)^((crc&1)?0xedb88320:0);}const n=Buffer.alloc(4),c=Buffer.alloc(4);n.writeUInt32BE(data.length);c.writeUInt32BE((crc^0xffffffff)>>>0);return Buffer.concat([n,b,c]);}
 for(let filter=0;filter<=4;filter++)test('PNG filter '+filter,()=>{const header=Buffer.alloc(13);header.writeUInt32BE(1);header.writeUInt32BE(1,4);header[8]=8;header[9]=6;const b=Buffer.concat([Buffer.from([137,80,78,71,13,10,26,10]),chunk('IHDR',header),chunk('IDAT',deflateSync(Buffer.from([filter,12,34,56,255]))),chunk('IEND',Buffer.alloc(0))]);assert.deepEqual(Array.from(decodePNG(b).data),[12,34,56,255]);b[45]^=1;assert.throws(()=>decodePNG(b));});
 test('reject malformed PNG',()=>assert.throws(()=>decodePNG(Buffer.alloc(10))));

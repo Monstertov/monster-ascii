@@ -58,7 +58,32 @@ export function mMask(size=128) {
 }
 /** @param {Mask} mask @param {Options} options */
 export function createRenderer(mask,options={}) {
-  let cachedDepth,model;
+  let cachedDepth,model,fitCache=new Map();
+  // The projection sizes the art to the column count, which assumes the grid is about as tall as it is
+  // wide. On a shorter or narrower grid the art would spill past the top and bottom and be clipped, so
+  // measure the projected extent over a full turn once, then shrink to fit and recenter vertically so
+  // the whole silhouette stays inside the grid. It only shrinks, never enlarges, so a grid the art
+  // already fits keeps its size. Returns [scale multiplier, vertical shift in rows], cached per grid,
+  // rotation, tilt and depth.
+  function gridFit(w,h,rotation,tilt,baseFit){
+    const key=w+'x'+h+'/'+rotation+'/'+tilt+'/'+cachedDepth+'/'+baseFit;
+    let fit=fitCache.get(key);if(fit!==undefined)return fit;
+    const aspect=w/(2*h);let hmax=1e-6,vmin=0,vmax=0;
+    for(let s=0;s<40;s+=.25){
+      const {m,dy=0,sy=1}=pose(rotation,s,tilt);
+      for(let p=0;p<model.length;p+=2){
+        const [x,y,z,nx,ny,nz]=model[p];
+        if(m[6]*nx+m[7]*ny+m[8]*nz<-.08) continue;
+        // normalized to the half grid: 1 means the edge. rx about the center, vy keeps its sign so the
+        // art can be recentered when perspective pushes the near side past one edge.
+        const rz=m[6]*x+m[7]*y+m[8]*z,scale=1/(1-rz*.18),rx=Math.abs((m[0]*x+m[1]*y+m[2]*z)*scale*baseFit);
+        const vy=((m[3]*x+m[4]*y+m[5]*z)*sy+dy)*scale*baseFit*aspect;
+        if(rx>hmax)hmax=rx;if(vy<vmin)vmin=vy;if(vy>vmax)vmax=vy;
+      }
+    }
+    const mult=Math.min(1,.9/Math.max(hmax,(vmax-vmin)/2));
+    fit=[mult,-(vmax+vmin)/2*mult*h/2];fitCache.set(key,fit);return fit;
+  }
   return (seconds=0,overrides={})=>{
     const o={width:60,ramp:' .,:;irsXA253hMHGS#9B&@',effect:'spin3d',rotation:'spinY',speed:1,depth:.24,tilt:.16,light:[-.35,-.45,.82],invert:false,...options,...overrides};
     const w=Math.max(2,Math.floor(o.width)),h=Math.max(2,Math.floor(o.height??w*.5*Math.max(1,mask.height/mask.width))),ramp=Array.from(o.ramp);
@@ -69,11 +94,11 @@ export function createRenderer(mask,options={}) {
     const t=seconds*o.speed,brightness=new Float32Array(w*h),zbuf=new Float32Array(w*h).fill(-Infinity);
     if(o.effect==='spin3d') {
       if(cachedDepth!==o.depth){model=createModel(mask,o.depth);cachedDepth=o.depth;}
-      const {m,dy=0,sy=1,fit=.77}=pose(o.rotation,t,o.tilt),len=Math.hypot(...o.light)||1,[lx,ly,lz]=o.light.map(v=>v/len);
+      const {m,dy=0,sy=1,fit:baseFit=.77}=pose(o.rotation,t,o.tilt),[mult,voff]=gridFit(w,h,o.rotation,o.tilt,baseFit),fit=baseFit*mult,len=Math.hypot(...o.light)||1,[lx,ly,lz]=o.light.map(v=>v/len);
       const l0=m[0]*lx+m[3]*ly+m[6]*lz,l1=m[1]*lx+m[4]*ly+m[7]*lz,l2=m[2]*lx+m[5]*ly+m[8]*lz;
       for(const [x,y,z,nx,ny,nz,lum] of model) {
         if(m[6]*nx+m[7]*ny+m[8]*nz<-.08) continue;
-        const rz=m[6]*x+m[7]*y+m[8]*z,scale=fit/(1-rz*.18),cx=Math.floor(w/2+(m[0]*x+m[1]*y+m[2]*z)*w*.5*scale),cy=Math.floor(h/2+((m[3]*x+m[4]*y+m[5]*z)*sy+dy)*w*.25*scale);
+        const rz=m[6]*x+m[7]*y+m[8]*z,scale=fit/(1-rz*.18),cx=Math.floor(w/2+(m[0]*x+m[1]*y+m[2]*z)*w*.5*scale),cy=Math.floor(h/2+((m[3]*x+m[4]*y+m[5]*z)*sy+dy)*w*.25*scale+voff);
         if(cx<0||cx>=w||cy<0||cy>=h) continue;
         const i=cy*w+cx;
         if(rz>zbuf[i]){zbuf[i]=rz;brightness[i]=clamp((.28+.72*Math.max(0,l0*nx+l1*ny+l2*nz))*Math.sqrt(lum));}
