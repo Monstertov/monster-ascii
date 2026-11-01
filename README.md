@@ -66,6 +66,8 @@ node src/cli.js --rotation orbit
 
 `pose(rotation, seconds, tilt)` returns the row-major 3x3 matrix, vertical offset `dy`, squash `sy` and size `fit` that a mode uses, and `rotations` lists the names.
 
+The renderer sizes the art to the grid it is given. A grid much shorter or narrower than it is wide would otherwise clip the spinning shape against an edge, so the renderer measures the projected extent over a full turn, then scales the art down and recenters it to keep the whole silhouette inside the grid. A grid the art already fits keeps its size.
+
 ## Intros
 
 An intro plays once while the animation is already running, so both read as one motion. Each intro frame targets the live animation frame, and the animation eases from 30% to full speed as the characters arrive (`introSpeed(progress)`). The intro ends on the frame where progress reaches one, which is the plain animation frame, so the handover adds no jump in pose or speed.
